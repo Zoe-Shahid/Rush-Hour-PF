@@ -37,8 +37,11 @@ int carY = 400;
 // The player's score (increases as the game progresses).
 int score = 0;
 // Which screen are we on?
-// 0 = main menu, 1 = leaderboard screen, 2 = game screen
+// 0 = main menu, 1 = leaderboard screen, 2 = game screen, 3 = taxi color screen
 int gameState = 0;
+
+// Which taxi did the player get? 1 = yellow, 2 = red, 0 = not chosen yet
+int taxiColor = 0;
 
 // Controls which direction the demo car is moving.
 // true  -> moving left
@@ -71,7 +74,11 @@ void SetCanvasSize(int width, int height) {
 //  To change the car's appearance, modify what's inside here.
 // ============================================================
 void drawCar() {
-    DrawSquare(carX, carY, 20, colors[WHITE]);
+    if (taxiColor == 1) {
+        DrawSquare(carX, carY, 20, colors[YELLOW]);
+    } else {
+        DrawSquare(carX, carY, 20, colors[RED]);
+    }
 }
 
 
@@ -123,6 +130,13 @@ void DrawLeaderboard() {
     DrawString(400, 500, "No scores yet", colors[MISTY_ROSE]);
     DrawString(400, 400, "Press M for Menu", colors[GREEN]);
 }
+// Draws the taxi color choice screen
+void DrawColorScreen() {
+    DrawString(400, 600, "CHOOSE YOUR TAXI", colors[WHITE]);
+    DrawString(400, 500, "Press Y for Yellow taxi", colors[YELLOW]);
+    DrawString(400, 450, "Press R for Red taxi", colors[RED]);
+    DrawString(400, 400, "Press X for Random taxi", colors[GREEN]);
+}
 void GameDisplay() {
 
     // --- Set background color (Red, Green, Blue, Alpha) ---
@@ -138,6 +152,11 @@ void GameDisplay() {
     }
     if (gameState == 1) {
         DrawLeaderboard();
+        glutSwapBuffers();
+        return;
+    }
+    if (gameState == 3) {
+        DrawColorScreen();
         glutSwapBuffers();
         return;
     }
@@ -231,13 +250,26 @@ void PrintableKeys(unsigned char key, int x, int y) {
     }
         // Menu keys
     if (gameState == 0 && key == '1') {
-        gameState = 2;   // start playing
+        gameState = 3;   // go to taxi color screen
     }
     if (gameState == 0 && key == '2') {
         gameState = 1;   // show leaderboard
     }
     if (gameState == 1 && (key == 'm' || key == 'M')) {
         gameState = 0;   // back to menu
+    }
+        // Taxi color keys
+    if (gameState == 3 && (key == 'y' || key == 'Y')) {
+        taxiColor = 1;   // yellow
+        gameState = 2;   // start playing
+    }
+    if (gameState == 3 && (key == 'r' || key == 'R')) {
+        taxiColor = 2;   // red
+        gameState = 2;
+    }
+    if (gameState == 3 && (key == 'x' || key == 'X')) {
+        taxiColor = GetRandInRange(1, 3);   // random: 1 or 2 (the max, 3, is never picked)
+        gameState = 2;
     }
     glutPostRedisplay();    // redraw the screen after the key press
 }
