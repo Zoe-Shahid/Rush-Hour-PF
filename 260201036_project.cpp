@@ -36,6 +36,9 @@ int carY = 400;
 
 // The player's score (increases as the game progresses).
 int score = 0;
+// Which screen are we on?
+// 0 = main menu, 1 = leaderboard screen, 2 = game screen
+int gameState = 0;
 
 // Controls which direction the demo car is moving.
 // true  -> moving left
@@ -106,6 +109,20 @@ void moveDemoCar() {
 //
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
+// Draws the main menu screen
+void DrawMenu() {
+    DrawString(400, 600, "RUSH HOUR", colors[WHITE]);
+    DrawString(400, 500, "Press 1 to Play", colors[GREEN]);
+    DrawString(400, 450, "Press 2 for Leaderboard", colors[GREEN]);
+    DrawString(400, 400, "Press Esc to Quit", colors[RED]);
+}
+
+// Draws the leaderboard screen (empty for now)
+void DrawLeaderboard() {
+    DrawString(400, 600, "LEADERBOARD", colors[WHITE]);
+    DrawString(400, 500, "No scores yet", colors[MISTY_ROSE]);
+    DrawString(400, 400, "Press M for Menu", colors[GREEN]);
+}
 void GameDisplay() {
 
     // --- Set background color (Red, Green, Blue, Alpha) ---
@@ -113,7 +130,17 @@ void GameDisplay() {
     // Currently set to solid black.
     glClearColor(0.0, 0.0, 0.0, 1.0);
     glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
-
+    // Show the menu or leaderboard instead of the game
+    if (gameState == 0) {
+        DrawMenu();
+        glutSwapBuffers();
+        return;   // stop here, don't draw the demo stuff
+    }
+    if (gameState == 1) {
+        DrawLeaderboard();
+        glutSwapBuffers();
+        return;
+    }
     // --- Draw game objects ---
 
     // A red square near the bottom center (x=400, y=20, size=40)
@@ -202,7 +229,16 @@ void PrintableKeys(unsigned char key, int x, int y) {
     if (key == 'b' || key == 'B') {
         cout << "Bomb placed at (" << carX << ", " << carY << ")" << endl;
     }
-
+        // Menu keys
+    if (gameState == 0 && key == '1') {
+        gameState = 2;   // start playing
+    }
+    if (gameState == 0 && key == '2') {
+        gameState = 1;   // show leaderboard
+    }
+    if (gameState == 1 && (key == 'm' || key == 'M')) {
+        gameState = 0;   // back to menu
+    }
     glutPostRedisplay();    // redraw the screen after the key press
 }
 
