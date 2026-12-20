@@ -12,7 +12,7 @@
 CXXFLAGS = -g3 -Wall -fmessage-length=0
 
 # Object files produced by compiling each .cpp source file
-OBJS = util.o game.o
+OBJS = util.o 260201036_project.o
 
 # Libraries the game needs to link against:
 #   -lglut  -> GLUT (window creation and input)

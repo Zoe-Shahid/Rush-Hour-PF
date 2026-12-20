@@ -1,3 +1,7 @@
+// Name: Zoeya Shahid 
+// Student ID: 260201036
+// Section: CS-07A
+
 /*
  #
  #  File            : CImg.h
