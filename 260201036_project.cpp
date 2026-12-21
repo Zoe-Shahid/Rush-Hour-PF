@@ -42,6 +42,15 @@ int gameState = 0;
 
 // Which taxi did the player get? 1 = yellow, 2 = red, 0 = not chosen yet
 int taxiColor = 0;
+// The board is 400 boxes (20 rows x 20 columns) made with "new"
+// 0 = road, 1 = building
+int* board = NULL;
+
+// Where the taxi is. Row 0 = top, column 0 = left
+int taxiRow = 0;
+int taxiCol = 0;
+// Our own yellow (red, green, blue). His YELLOW is really yellow-green
+float myYellow[3] = {1.0, 0.85, 0.0};
 
 // Controls which direction the demo car is moving.
 // true  -> moving left
@@ -75,7 +84,7 @@ void SetCanvasSize(int width, int height) {
 // ============================================================
 void drawCar() {
     if (taxiColor == 1) {
-        DrawSquare(carX, carY, 20, colors[YELLOW]);
+        DrawSquare(carX, carY, 20, myYellow);
     } else {
         DrawSquare(carX, carY, 20, colors[RED]);
     }
@@ -133,9 +142,79 @@ void DrawLeaderboard() {
 // Draws the taxi color choice screen
 void DrawColorScreen() {
     DrawString(400, 600, "CHOOSE YOUR TAXI", colors[WHITE]);
-    DrawString(400, 500, "Press Y for Yellow taxi", colors[YELLOW]);
+    DrawString(400, 500, "Press Y for Yellow taxi", myYellow);
     DrawString(400, 450, "Press R for Red taxi", colors[RED]);
     DrawString(400, 400, "Press X for Random taxi", colors[GREEN]);
+}
+// Turns one box into a building
+// Box number = row * 20 + column (each row has 20 boxes)
+void MakeBuilding(int row, int col) {
+    board[row * 20 + col] = 1;
+}
+
+// Makes the board. First everything is road, then we add buildings
+void CreateBoard() {
+    board = new int[400];
+    for (int i = 0; i < 400; i++) {
+        board[i] = 0;
+    }
+
+    // Buildings (each loop makes a line of buildings)
+    for (int col = 2; col <= 6; col++) {
+        MakeBuilding(2, col);
+    }
+    for (int col = 10; col <= 17; col++) {
+        MakeBuilding(2, col);
+    }
+    for (int row = 6; row <= 9; row++) {
+        MakeBuilding(row, 4);
+    }
+    for (int row = 6; row <= 9; row++) {
+        MakeBuilding(row, 12);
+    }
+    for (int col = 2; col <= 8; col++) {
+        MakeBuilding(13, col);
+    }
+    for (int col = 12; col <= 17; col++) {
+        MakeBuilding(13, col);
+    }
+    for (int row = 15; row <= 18; row++) {
+        MakeBuilding(row, 10);
+    }
+}
+
+// Gives the memory back
+void DeleteBoard() {
+    if (board != NULL) {
+        delete[] board;
+        board = NULL;
+    }
+}
+
+// Draws all 400 boxes
+void DrawBoard() {
+    for (int row = 0; row < 20; row++) {
+        for (int col = 0; col < 20; col++) {
+            int x = col * 40;
+            int y = (19 - row) * 40 + 20;   // flipped, because the screen counts from the bottom
+            if (board[row * 20 + col] == 1) {
+                DrawSquare(x, y, 40, colors[BLACK]);
+            } else {
+                DrawSquare(x, y, 40, colors[WHITE]);
+            }
+        }
+    }
+}
+
+// Draws the taxi
+void DrawTaxi() {
+    int x = taxiCol * 40 + 5;
+    int y = (19 - taxiRow) * 40 + 25;
+    if (taxiColor == 1) {
+        DrawSquare(x, y, 30, myYellow);
+    } else {
+        DrawSquare(x, y, 30, colors[RED]);
+    }
 }
 void GameDisplay() {
 
@@ -157,6 +236,12 @@ void GameDisplay() {
     }
     if (gameState == 3) {
         DrawColorScreen();
+        glutSwapBuffers();
+        return;
+    }
+    if (gameState == 2) {
+        DrawBoard();
+        DrawTaxi();
         glutSwapBuffers();
         return;
     }
@@ -241,7 +326,8 @@ void PrintableKeys(unsigned char key, int x, int y) {
 
     // Press Escape (ASCII 27) to close the game
     if (key == 27) {
-        exit(0);
+       DeleteBoard();
+       exit(0);
     }
 
     // Press 'b' or 'B' to place a bomb (placeholder – add your logic here)
@@ -391,6 +477,7 @@ int main(int argc, char* argv[]) {
 
     // Hand control to the library – it will call our functions as needed.
     // This line never returns.
+    CreateBoard();
     glutMainLoop();
 
     return 0;
