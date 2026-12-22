@@ -44,7 +44,7 @@ int gameState = 0;
 int taxiColor = 0;
 // The board is 400 boxes (20 rows x 20 columns) made with "new"
 // 0 = road, 1 = building
-int* board = NULL;
+int** board = NULL;
 
 // Where the taxi is. Row 0 = top, column 0 = left
 int taxiRow = 0;
@@ -147,16 +147,18 @@ void DrawColorScreen() {
     DrawString(400, 400, "Press X for Random taxi", colors[GREEN]);
 }
 // Turns one box into a building
-// Box number = row * 20 + column (each row has 20 boxes)
 void MakeBuilding(int row, int col) {
-    board[row * 20 + col] = 1;
+    board[row][col] = 1;
 }
 
 // Makes the board. First everything is road, then we add buildings
 void CreateBoard() {
-    board = new int[400];
-    for (int i = 0; i < 400; i++) {
-        board[i] = 0;
+    board = new int*[20];              // 20 rows
+    for (int row = 0; row < 20; row++) {
+        board[row] = new int[20];      // each row gets 20 boxes
+        for (int col = 0; col < 20; col++) {
+            board[row][col] = 0;
+        }
     }
 
     // Buildings (each loop makes a line of buildings)
@@ -186,7 +188,10 @@ void CreateBoard() {
 // Gives the memory back
 void DeleteBoard() {
     if (board != NULL) {
-        delete[] board;
+        for (int row = 0; row < 20; row++) {
+            delete[] board[row];       // delete each row first
+        }
+        delete[] board;                // then the list of rows
         board = NULL;
     }
 }
@@ -197,7 +202,7 @@ void DrawBoard() {
         for (int col = 0; col < 20; col++) {
             int x = col * 40;
             int y = (19 - row) * 40 + 20;   // flipped, because the screen counts from the bottom
-            if (board[row * 20 + col] == 1) {
+            if (board[row][col] == 1) {
                 DrawSquare(x, y, 40, colors[BLACK]);
             } else {
                 DrawSquare(x, y, 40, colors[WHITE]);
@@ -301,7 +306,7 @@ void MoveTaxi(int newRow, int newCol) {
         return;
     }
     // Don't drive into a building (1 = building)
-    if (board[newRow * 20 + newCol] == 1) {
+    if (board[newRow][newCol] == 1) {
         return;
     }
     taxiRow = newRow;
