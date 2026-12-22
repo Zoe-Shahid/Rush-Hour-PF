@@ -49,6 +49,10 @@ int** board = NULL;
 // Where the taxi is. Row 0 = top, column 0 = left
 int taxiRow = 0;
 int taxiCol = 0;
+// Passengers: passRow[i] and passCol[i] are the box of passenger i
+int passCount = 3;
+int* passRow = NULL;
+int* passCol = NULL;
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
 
@@ -221,6 +225,52 @@ void DrawTaxi() {
         DrawSquare(x, y, 30, colors[RED]);
     }
 }
+// Is there already a passenger in this box?
+bool IsPassengerAt(int row, int col) {
+    for (int i = 0; i < passCount; i++) {
+        if (passRow[i] == row && passCol[i] == col) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Puts passenger i on a random empty road box
+void PlacePassenger(int i) {
+    int row;
+    int col;
+    do {
+        row = GetRandInRange(0, 20);   // gives 0 to 19
+        col = GetRandInRange(0, 20);
+    } while (board[row][col] == 1 || IsPassengerAt(row, col) || (row == taxiRow && col == taxiCol));
+    passRow[i] = row;
+    passCol[i] = col;
+}
+
+void CreatePassengers() {
+    passRow = new int[passCount];
+    passCol = new int[passCount];
+    for (int i = 0; i < passCount; i++) {
+        passRow[i] = -1;   // -1 = not placed yet
+        passCol[i] = -1;
+    }
+    for (int i = 0; i < passCount; i++) {
+        PlacePassenger(i);
+    }
+}
+
+void DeletePassengers() {
+    delete[] passRow;
+    delete[] passCol;
+}
+
+void DrawPassengers() {
+    for (int i = 0; i < passCount; i++) {
+        int x = passCol[i] * 40 + 20;          // middle of the box
+        int y = (19 - passRow[i]) * 40 + 40;
+        DrawCircle(x, y, 12, colors[BLUE]);
+    }
+}
 void GameDisplay() {
 
     // --- Set background color (Red, Green, Blue, Alpha) ---
@@ -246,6 +296,7 @@ void GameDisplay() {
     }
     if (gameState == 2) {
         DrawBoard();
+        DrawPassengers();
         DrawTaxi();
         glutSwapBuffers();
         return;
@@ -343,6 +394,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
 
     // Press Escape (ASCII 27) to close the game
     if (key == 27) {
+       DeletePassengers();
        DeleteBoard();
        exit(0);
     }
@@ -495,6 +547,7 @@ int main(int argc, char* argv[]) {
     // Hand control to the library – it will call our functions as needed.
     // This line never returns.
     CreateBoard();
+    CreatePassengers();
     glutMainLoop();
 
     return 0;
