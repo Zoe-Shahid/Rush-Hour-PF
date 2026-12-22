@@ -53,6 +53,9 @@ int taxiCol = 0;
 int passCount = 3;
 int* passRow = NULL;
 int* passCol = NULL;
+bool hasPassenger = false;   // is someone in the taxi?
+int destRow = -1;            // -1 = no destination
+int destCol = -1;
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
 
@@ -271,6 +274,52 @@ void DrawPassengers() {
         DrawCircle(x, y, 12, colors[BLUE]);
     }
 }
+// Is this box directly up, down, left or right of the taxi?
+bool IsNextToTaxi(int row, int col) {
+    return abs(row - taxiRow) + abs(col - taxiCol) == 1;
+}
+
+// Random road box that is not the pickup box, the taxi or a passenger
+void MakeDestination(int pickRow, int pickCol) {
+    do {
+        destRow = GetRandInRange(0, 20);
+        destCol = GetRandInRange(0, 20);
+    } while (board[destRow][destCol] == 1 || IsPassengerAt(destRow, destCol)
+             || (destRow == pickRow && destCol == pickCol)
+             || (destRow == taxiRow && destCol == taxiCol));
+}
+
+void PickUp() {
+    for (int i = 0; i < passCount; i++) {
+        if (IsNextToTaxi(passRow[i], passCol[i])) {
+            int oldRow = passRow[i];
+            int oldCol = passCol[i];
+            PlacePassenger(i);              // a new person appears elsewhere
+            MakeDestination(oldRow, oldCol);
+            hasPassenger = true;
+            return;                         // only one passenger at a time
+        }
+    }
+}
+
+void DropOff() {
+    if (taxiRow == destRow && taxiCol == destCol) {
+        score += 10;
+        hasPassenger = false;
+        destRow = -1;
+        destCol = -1;
+    }
+}
+
+void DrawDestination() {
+    if (hasPassenger) {
+        DrawSquare(destCol * 40, (19 - destRow) * 40 + 20, 40, colors[GREEN]);
+    }
+}
+
+void DrawScore() {
+    DrawString(830, 780, "Score = " + Num2Str(score), colors[WHITE]);
+}
 void GameDisplay() {
 
     // --- Set background color (Red, Green, Blue, Alpha) ---
@@ -296,8 +345,10 @@ void GameDisplay() {
     }
     if (gameState == 2) {
         DrawBoard();
+        DrawDestination();
         DrawPassengers();
         DrawTaxi();
+        DrawScore();
         glutSwapBuffers();
         return;
     }
@@ -425,6 +476,14 @@ void PrintableKeys(unsigned char key, int x, int y) {
     if (gameState == 3 && (key == 'x' || key == 'X')) {
         taxiColor = GetRandInRange(1, 3);   // random: 1 or 2 (the max, 3, is never picked)
         gameState = 2;
+    }
+        // Spacebar: drop off if carrying someone, otherwise pick up
+    if (gameState == 2 && key == ' ') {
+        if (hasPassenger) {
+            DropOff();
+        } else {
+            PickUp();
+        }
     }
     glutPostRedisplay();    // redraw the screen after the key press
 }
