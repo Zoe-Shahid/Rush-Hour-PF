@@ -294,22 +294,34 @@ void GameDisplay() {
 //  key  -> which key was pressed (e.g. GLUT_KEY_LEFT)
 //  x, y -> mouse position when the key was pressed (pixels)
 // ============================================================
+// Moves the taxi to a new box, only if that box is a road
+void MoveTaxi(int newRow, int newCol) {
+    // Don't leave the board
+    if (newRow < 0 || newRow > 19 || newCol < 0 || newCol > 19) {
+        return;
+    }
+    // Don't drive into a building (1 = building)
+    if (board[newRow * 20 + newCol] == 1) {
+        return;
+    }
+    taxiRow = newRow;
+    taxiCol = newCol;
+}
 void NonPrintableKeys(int key, int x, int y) {
-
-    if (key == GLUT_KEY_LEFT) {
-        carX -= 10;         // move car left
+// Arrow keys only work on the game screen
+    if (gameState == 2) {
+        if (key == GLUT_KEY_LEFT) {
+            MoveTaxi(taxiRow, taxiCol - 1);
+        } else if (key == GLUT_KEY_RIGHT) {
+            MoveTaxi(taxiRow, taxiCol + 1);
+        } else if (key == GLUT_KEY_UP) {
+            MoveTaxi(taxiRow - 1, taxiCol);   // row 0 is the top, so up means minus
+        } else if (key == GLUT_KEY_DOWN) {
+            MoveTaxi(taxiRow + 1, taxiCol);
+        }
     }
-    else if (key == GLUT_KEY_RIGHT) {
-        carX += 10;         // move car right
-    }
-    else if (key == GLUT_KEY_UP) {
-        carY += 10;         // move car up
-    }
-    else if (key == GLUT_KEY_DOWN) {
-        carY -= 10;         // move car down
-    }
-
-    glutPostRedisplay();    // redraw the screen after the key press
+    glutPostRedisplay();
+    
 }
 
 
