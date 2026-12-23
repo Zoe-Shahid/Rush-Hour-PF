@@ -58,6 +58,16 @@ int destRow = -1;            // -1 = no destination
 int destCol = -1;
 bool justHit = false;   // stops the same crash counting twice
 float myBrown[3] = {0.6, 0.4, 0.2};
+// Cars: 0 = up, 1 = down, 2 = left, 3 = right
+int carCount = 0;
+int* carRow = NULL;
+int* carCol = NULL;
+int* carDir = NULL;
+int carWait = 8;     // timer ticks between car moves (smaller = faster)
+int carTick = 0;
+int taxiWait = 0;    // ticks before the taxi can move again
+int drops = 0;       // successful drop-offs
+float myPurple[3] = {0.6, 0.2, 0.8};
 string playerName = "";   // screen 4 = typing the name
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
@@ -266,6 +276,113 @@ bool IsPassengerAt(int row, int col) {
     return false;
 }
 
+bool IsCarAt(int row, int col) {
+    for (int i = 0; i < carCount; i++) {
+        if (carRow[i] == row && carCol[i] == col) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Is this an empty road box?
+bool IsFree(int row, int col) {
+    if (row < 0 || row > 19 || col < 0 || col > 19) {
+        return false;
+    }
+    if (row == taxiRow && col == taxiCol) {
+        return false;
+    }
+    return board[row][col] == 0 && !IsPassengerAt(row, col) && !IsCarAt(row, col);
+}
+
+// Copies one array into another using pointers
+void CopyArray(int* from, int* to, int size) {
+    for (int i = 0; i < size; i++) {
+        to[i] = from[i];
+    }
+}
+
+// Makes the arrays one bigger and puts a new car at the end
+void AddCar() {
+    int* biggerRow = new int[carCount + 1];
+    int* biggerCol = new int[carCount + 1];
+    int* biggerDir = new int[carCount + 1];
+    CopyArray(carRow, biggerRow, carCount);
+    CopyArray(carCol, biggerCol, carCount);
+    CopyArray(carDir, biggerDir, carCount);
+
+    int row;
+    int col;
+    do {
+        row = GetRandInRange(0, 20);
+        col = GetRandInRange(0, 20);
+    } while (!IsFree(row, col) || abs(row - taxiRow) + abs(col - taxiCol) < 4);
+
+    biggerRow[carCount] = row;
+    biggerCol[carCount] = col;
+    biggerDir[carCount] = GetRandInRange(0, 4);
+
+    delete[] carRow;
+    delete[] carCol;
+    delete[] carDir;
+    carRow = biggerRow;
+    carCol = biggerCol;
+    carDir = biggerDir;
+    carCount++;
+}
+
+void DeleteCars() {
+    delete[] carRow;
+    delete[] carCol;
+    delete[] carDir;
+}
+
+void MoveCars() {
+    for (int i = 0; i < carCount; i++) {
+        if (GetRandInRange(0, 5) == 0) {       // sometimes turn
+            carDir[i] = GetRandInRange(0, 4);
+        }
+        for (int tries = 0; tries < 10; tries++) {
+            int row = carRow[i];
+            int col = carCol[i];
+            if (carDir[i] == 0) row--;
+            if (carDir[i] == 1) row++;
+            if (carDir[i] == 2) col--;
+            if (carDir[i] == 3) col++;
+            if (IsFree(row, col)) {
+                carRow[i] = row;
+                carCol[i] = col;
+                break;
+            }
+            carDir[i] = GetRandInRange(0, 4);  // blocked, try another way
+        }
+    }
+}
+
+// +1 if we drive past a car that was beside us, going the same way
+void CheckOvertake(int dir) {
+    for (int i = 0; i < carCount; i++) {
+        bool beside;
+        if (dir < 2) {
+            beside = carRow[i] == taxiRow && abs(carCol[i] - taxiCol) == 1;
+        } else {
+            beside = carCol[i] == taxiCol && abs(carRow[i] - taxiRow) == 1;
+        }
+        if (beside && carDir[i] == dir) {
+            score += 1;
+        }
+    }
+}
+
+void DrawCars() {
+    for (int i = 0; i < carCount; i++) {
+        int x = carCol[i] * 40;
+        int y = (19 - carRow[i]) * 40 + 20;
+        DrawSquare(x + 7, y + 7, 26, myPurple);
+    }
+}
+
 // Puts passenger i on a random empty road box
 void PlacePassenger(int i) {
     int row;
@@ -273,7 +390,7 @@ void PlacePassenger(int i) {
     do {
         row = GetRandInRange(0, 20);   // gives 0 to 19
         col = GetRandInRange(0, 20);
-    } while (board[row][col] != 0 || IsPassengerAt(row, col) || (row == taxiRow && col == taxiCol));
+    } while (board[row][col] != 0 || IsPassengerAt(row, col) || IsCarAt(row, col) || (row == taxiRow && col == taxiCol));
     passRow[i] = row;
     passCol[i] = col;
 }
@@ -336,6 +453,13 @@ void DropOff() {
         hasPassenger = false;
         destRow = -1;
         destCol = -1;
+        drops++;
+        if (drops % 2 == 0) {      // every 2 drop-offs
+            AddCar();
+            if (carWait > 2) {
+                carWait -= 2;
+            }
+        }
     }
 }
 
@@ -387,6 +511,7 @@ void GameDisplay() {
         DrawBoard();
         DrawDestination();
         DrawPassengers();
+        DrawCars();
         DrawTaxi();
         DrawScore();
         glutSwapBuffers();
@@ -451,6 +576,18 @@ void MoveTaxi(int newRow, int newCol) {
     if (board[newRow][newCol] == 1) {
         return;
     }
+    // Hitting a car: yellow -2, red -3
+    if (IsCarAt(newRow, newCol)) {
+        if (justHit == false) {
+            if (taxiColor == 1) {
+                score -= 2;
+            } else {
+                score -= 3;
+            }
+        }
+        justHit = true;
+        return;
+    }
     // Hitting a person: -5
     if (IsPassengerAt(newRow, newCol)) {
         if (justHit == false) {
@@ -471,28 +608,36 @@ void MoveTaxi(int newRow, int newCol) {
         justHit = true;
         return;
     }
+        int dir = 0;                      // up
+    if (newRow > taxiRow) dir = 1;    // down
+    if (newCol < taxiCol) dir = 2;    // left
+    if (newCol > taxiCol) dir = 3;    // right
+    CheckOvertake(dir);
     taxiRow = newRow;
     taxiCol = newCol;
     justHit = false;
 }
 
 void NonPrintableKeys(int key, int x, int y) {
-// Arrow keys only work on the game screen
-    if (gameState == 2) {
+    // Arrows work on the game screen, when the taxi is ready
+    if (gameState == 2 && taxiWait == 0) {
         if (key == GLUT_KEY_LEFT) {
             MoveTaxi(taxiRow, taxiCol - 1);
         } else if (key == GLUT_KEY_RIGHT) {
             MoveTaxi(taxiRow, taxiCol + 1);
         } else if (key == GLUT_KEY_UP) {
-            MoveTaxi(taxiRow - 1, taxiCol);   // row 0 is the top, so up means minus
+            MoveTaxi(taxiRow - 1, taxiCol);
         } else if (key == GLUT_KEY_DOWN) {
             MoveTaxi(taxiRow + 1, taxiCol);
         }
+        if (taxiColor == 1) {
+            taxiWait = 1;    // yellow is fast
+        } else {
+            taxiWait = 4;    // red is slow
+        }
     }
     glutPostRedisplay();
-    
 }
-
 
 // ============================================================
 //  PrintableKeys
@@ -508,6 +653,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
     // Press Escape (ASCII 27) to close the game
     if (key == 27) {
        DeletePassengers();
+       DeleteCars();
        DeleteBoard();
        exit(0);
     }
@@ -579,16 +725,19 @@ void PrintableKeys(unsigned char key, int x, int y) {
 //  it schedules the next Timer call.
 // ============================================================
 void Timer(int unused) {
-
-    // Move the demo car back and forth automatically
-    moveDemoCar();
-
-    // Schedule the next Timer call (100 ms = 0.1 seconds from now)
+    if (gameState == 2) {
+        if (taxiWait > 0) {
+            taxiWait--;
+        }
+        carTick++;
+        if (carTick >= carWait) {
+            MoveCars();
+            carTick = 0;
+        }
+    }
     glutTimerFunc(100, Timer, 0);
-
-    glutPostRedisplay();    // redraw the screen after each timer tick
+    glutPostRedisplay();
 }
-
 
 // ============================================================
 //  MouseMoved
@@ -682,6 +831,7 @@ int main(int argc, char* argv[]) {
     CreateBoard();
     PlaceObstacles();
     CreatePassengers();
+    for (int i = 0; i < 3; i++) AddCar();
     glutMainLoop();
 
     return 0;
