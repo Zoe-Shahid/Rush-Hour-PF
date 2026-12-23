@@ -56,6 +56,8 @@ int* passCol = NULL;
 bool hasPassenger = false;   // is someone in the taxi?
 int destRow = -1;            // -1 = no destination
 int destCol = -1;
+bool justHit = false;   // stops the same crash counting twice
+float myBrown[3] = {0.6, 0.4, 0.2};
 string playerName = "";   // screen 4 = typing the name
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
@@ -204,6 +206,24 @@ void DeleteBoard() {
     }
 }
 
+// Puts 5 trees (2) and 5 boxes (3) on random road boxes
+void PlaceObstacles() {
+    int placed = 0;
+    while (placed < 10) {
+        int row = GetRandInRange(0, 20);
+        int col = GetRandInRange(0, 20);
+        // only on a road, and not near the taxi's starting corner
+        if (board[row][col] == 0 && row + col > 2) {
+            if (placed < 5) {
+                board[row][col] = 2;   // tree
+            } else {
+                board[row][col] = 3;   // box
+            }
+            placed++;
+        }
+    }
+}
+
 // Draws all 400 boxes
 void DrawBoard() {
     for (int row = 0; row < 20; row++) {
@@ -214,6 +234,13 @@ void DrawBoard() {
                 DrawSquare(x, y, 40, colors[BLACK]);
             } else {
                 DrawSquare(x, y, 40, colors[WHITE]);
+            }
+            if (board[row][col] == 2) {      // tree: trunk and leaves
+                DrawSquare(x + 16, y + 4, 8, myBrown);
+                DrawCircle(x + 20, y + 24, 13, colors[DARK_OLIVE_GREEN]);
+            }
+            if (board[row][col] == 3) {      // box
+                DrawSquare(x + 8, y + 8, 24, myBrown);
             }
         }
     }
@@ -246,7 +273,7 @@ void PlacePassenger(int i) {
     do {
         row = GetRandInRange(0, 20);   // gives 0 to 19
         col = GetRandInRange(0, 20);
-    } while (board[row][col] == 1 || IsPassengerAt(row, col) || (row == taxiRow && col == taxiCol));
+    } while (board[row][col] != 0 || IsPassengerAt(row, col) || (row == taxiRow && col == taxiCol));
     passRow[i] = row;
     passCol[i] = col;
 }
@@ -285,7 +312,7 @@ void MakeDestination(int pickRow, int pickCol) {
     do {
         destRow = GetRandInRange(0, 20);
         destCol = GetRandInRange(0, 20);
-    } while (board[destRow][destCol] == 1 || IsPassengerAt(destRow, destCol)
+    } while ( board[destRow][destCol] != 0|| IsPassengerAt(destRow, destCol)
              || (destRow == pickRow && destCol == pickCol)
              || (destRow == taxiRow && destCol == taxiCol));
 }
@@ -414,19 +441,41 @@ void GameDisplay() {
 //  key  -> which key was pressed (e.g. GLUT_KEY_LEFT)
 //  x, y -> mouse position when the key was pressed (pixels)
 // ============================================================
-// Moves the taxi to a new box, only if that box is a road
+// Moves the taxi to a new box, and takes points if it hits something
 void MoveTaxi(int newRow, int newCol) {
     // Don't leave the board
     if (newRow < 0 || newRow > 19 || newCol < 0 || newCol > 19) {
         return;
     }
-    // Don't drive into a building (1 = building)
+    // Buildings just stop the taxi
     if (board[newRow][newCol] == 1) {
+        return;
+    }
+    // Hitting a person: -5
+    if (IsPassengerAt(newRow, newCol)) {
+        if (justHit == false) {
+            score -= 5;
+        }
+        justHit = true;
+        return;
+    }
+    // Hitting a tree or box: yellow -4, red -2
+    if (board[newRow][newCol] != 0) {
+        if (justHit == false) {
+            if (taxiColor == 1) {
+                score -= 4;
+            } else {
+                score -= 2;
+            }
+        }
+        justHit = true;
         return;
     }
     taxiRow = newRow;
     taxiCol = newCol;
+    justHit = false;
 }
+
 void NonPrintableKeys(int key, int x, int y) {
 // Arrow keys only work on the game screen
     if (gameState == 2) {
@@ -631,6 +680,7 @@ int main(int argc, char* argv[]) {
     // Hand control to the library – it will call our functions as needed.
     // This line never returns.
     CreateBoard();
+    PlaceObstacles();
     CreatePassengers();
     glutMainLoop();
 
