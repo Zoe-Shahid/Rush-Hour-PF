@@ -428,7 +428,7 @@ void CheckOvertake(int dir) {
             lastOvertaken = i;
         }
 
-        }
+        
     }
 }
 
