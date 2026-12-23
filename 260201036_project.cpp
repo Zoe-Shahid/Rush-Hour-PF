@@ -19,6 +19,8 @@
 #include <iostream>  // for cout / cin
 #include <string>    // for string
 #include <cmath>     // for cos, sin, sqrt, etc.
+#include <fstream>   // for files
+#include <ctime>     // for time
 
 using namespace std;
 
@@ -68,6 +70,10 @@ int carTick = 0;
 int taxiWait = 0;    // ticks before the taxi can move again
 int drops = 0;       // successful drop-offs
 float myPurple[3] = {0.6, 0.2, 0.8};
+string topNames[5];
+int topScores[5];
+int startTime = 0;
+int timeLeft = 180;   // 3 minutes
 string playerName = "";   // screen 4 = typing the name
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
@@ -145,6 +151,56 @@ void moveDemoCar() {
 //
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
+void LoadScores() {
+    for (int i = 0; i < 5; i++) {
+        topNames[i] = "-";
+        topScores[i] = -1000;      // -1000 = empty place
+    }
+    ifstream file("highscores.txt");
+    if (!file) {
+        return;                    // first run, no file yet
+    }
+    for (int i = 0; i < 5; i++) {
+        file >> topNames[i] >> topScores[i];
+    }
+    file.close();
+}
+
+void SaveScore() {
+    LoadScores();
+    if (score > topScores[4]) {    // better than the lowest
+        topNames[4] = playerName;
+        topScores[4] = score;
+        // move the new score up to its place
+        for (int i = 4; i > 0; i--) {
+            if (topScores[i] > topScores[i - 1]) {
+                swap(topScores[i], topScores[i - 1]);
+                swap(topNames[i], topNames[i - 1]);
+            }
+        }
+    }
+    ofstream file("highscores.txt");
+    if (!file) {
+        cout << "Could not save scores" << endl;
+        return;
+    }
+    for (int i = 0; i < 5; i++) {
+        file << topNames[i] << " " << topScores[i] << endl;
+    }
+    file.close();
+}
+
+void DrawEndScreen() {
+    DrawString(400, 600, "TIME UP", colors[WHITE]);
+    DrawString(400, 500, "Final Score: " + Num2Str(score), colors[WHITE]);
+    if (score >= 100) {
+        DrawString(400, 450, "YOU WIN!", colors[GREEN]);
+    } else {
+        DrawString(400, 450, "YOU LOSE", colors[RED]);
+    }
+    DrawString(400, 400, "Press Esc to Quit", colors[WHITE]);
+}
+
 // Draws the main menu screen
 void DrawMenu() {
     DrawString(400, 600, "RUSH HOUR", colors[WHITE]);
@@ -156,9 +212,17 @@ void DrawMenu() {
 // Draws the leaderboard screen (empty for now)
 void DrawLeaderboard() {
     DrawString(400, 600, "LEADERBOARD", colors[WHITE]);
-    DrawString(400, 500, "No scores yet", colors[MISTY_ROSE]);
-    DrawString(400, 400, "Press M for Menu", colors[GREEN]);
+    if (topScores[0] == -1000) {
+        DrawString(400, 500, "No scores yet", colors[MISTY_ROSE]);
+    }
+    for (int i = 0; i < 5; i++) {
+        if (topScores[i] != -1000) {
+            DrawString(400, 500 - i * 40, topNames[i] + "  " + Num2Str(topScores[i]), colors[WHITE]);
+        }
+    }
+    DrawString(400, 250, "Press M for Menu", colors[GREEN]);
 }
+
 // Draws the taxi color choice screen
 void DrawColorScreen() {
     DrawString(400, 600, "CHOOSE YOUR TAXI", colors[WHITE]);
@@ -472,6 +536,7 @@ void DrawDestination() {
 void DrawScore() {
     DrawString(830, 780, "Score = " + Num2Str(score), colors[WHITE]);
     DrawString(830, 740, "Name: " + playerName, colors[WHITE]);
+    DrawString(830, 700, "Time: " + Num2Str(timeLeft), colors[WHITE]);
 }
 // Screen where the player types a name
 void DrawNameScreen() {
@@ -504,6 +569,11 @@ void GameDisplay() {
     }
     if (gameState == 4) {
         DrawNameScreen();
+        glutSwapBuffers();
+        return;
+    }
+    if (gameState == 5) {       // NEW block
+        DrawEndScreen();
         glutSwapBuffers();
         return;
     }
@@ -666,6 +736,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
     if (gameState == 4) {
         if (key == 13 && playerName.length() > 0) {          // 13 = Enter
             gameState = 2;
+            startTime = time(0);    // NEW: the clock starts now
         } else if (key == 8 && playerName.length() > 0) {    // 8 = Backspace
             playerName.erase(playerName.length() - 1);
         } else if (isalpha(key) && playerName.length() < 10) {
@@ -680,6 +751,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
     }
     if (gameState == 0 && key == '2') {
         gameState = 1;   // show leaderboard
+        LoadScores();    // NEW
     }
     if (gameState == 1 && (key == 'm' || key == 'M')) {
         gameState = 0;   // back to menu
@@ -725,6 +797,15 @@ void PrintableKeys(unsigned char key, int x, int y) {
 //  it schedules the next Timer call.
 // ============================================================
 void Timer(int unused) {
+    if (gameState == 2) {                        // NEW block starts
+        timeLeft = 180 - (time(0) - startTime);
+        if (timeLeft <= 0) {
+            timeLeft = 0;
+            SaveScore();
+            gameState = 5;
+        }
+    }                                            // NEW block ends
+
     if (gameState == 2) {
         if (taxiWait > 0) {
             taxiWait--;
