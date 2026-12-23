@@ -56,6 +56,7 @@ int* passCol = NULL;
 bool hasPassenger = false;   // is someone in the taxi?
 int destRow = -1;            // -1 = no destination
 int destCol = -1;
+string playerName = "";   // screen 4 = typing the name
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
 
@@ -319,6 +320,13 @@ void DrawDestination() {
 
 void DrawScore() {
     DrawString(830, 780, "Score = " + Num2Str(score), colors[WHITE]);
+    DrawString(830, 740, "Name: " + playerName, colors[WHITE]);
+}
+// Screen where the player types a name
+void DrawNameScreen() {
+    DrawString(400, 600, "ENTER YOUR NAME", colors[WHITE]);
+    DrawString(400, 500, playerName + "_", colors[GREEN]);
+    DrawString(400, 400, "Press Enter to start", colors[WHITE]);
 }
 void GameDisplay() {
 
@@ -340,6 +348,11 @@ void GameDisplay() {
     }
     if (gameState == 3) {
         DrawColorScreen();
+        glutSwapBuffers();
+        return;
+    }
+    if (gameState == 4) {
+        DrawNameScreen();
         glutSwapBuffers();
         return;
     }
@@ -454,7 +467,19 @@ void PrintableKeys(unsigned char key, int x, int y) {
     if (key == 'b' || key == 'B') {
         cout << "Bomb placed at (" << carX << ", " << carY << ")" << endl;
     }
-        // Menu keys
+    // Typing the name
+    if (gameState == 4) {
+        if (key == 13 && playerName.length() > 0) {          // 13 = Enter
+            gameState = 2;
+        } else if (key == 8 && playerName.length() > 0) {    // 8 = Backspace
+            playerName.erase(playerName.length() - 1);
+        } else if (isalpha(key) && playerName.length() < 10) {
+            playerName = playerName + char(key);
+        }
+        glutPostRedisplay();
+        return;   // don't run the other keys while typing
+    }
+    // Menu keys
     if (gameState == 0 && key == '1') {
         gameState = 3;   // go to taxi color screen
     }
@@ -467,15 +492,15 @@ void PrintableKeys(unsigned char key, int x, int y) {
         // Taxi color keys
     if (gameState == 3 && (key == 'y' || key == 'Y')) {
         taxiColor = 1;   // yellow
-        gameState = 2;   // start playing
+        gameState = 4;   // start playing
     }
     if (gameState == 3 && (key == 'r' || key == 'R')) {
         taxiColor = 2;   // red
-        gameState = 2;
+        gameState = 4;
     }
     if (gameState == 3 && (key == 'x' || key == 'X')) {
         taxiColor = GetRandInRange(1, 3);   // random: 1 or 2 (the max, 3, is never picked)
-        gameState = 2;
+        gameState = 4;
     }
         // Spacebar: drop off if carrying someone, otherwise pick up
     if (gameState == 2 && key == ' ') {
