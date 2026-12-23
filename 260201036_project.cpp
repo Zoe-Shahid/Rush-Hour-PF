@@ -65,10 +65,11 @@ int carCount = 0;
 int* carRow = NULL;
 int* carCol = NULL;
 int* carDir = NULL;
-int carWait = 8;     // timer ticks between car moves (smaller = faster)
+int carWait = 12;     // timer ticks between car moves (smaller = faster)
 int carTick = 0;
 int taxiWait = 0;    // ticks before the taxi can move again
 int drops = 0;       // successful drop-offs
+int lastOvertaken = -1;   // the last car that gave us +1
 float myPurple[3] = {0.6, 0.2, 0.8};
 string topNames[5];
 int topScores[5];
@@ -433,8 +434,11 @@ void CheckOvertake(int dir) {
         } else {
             beside = carCol[i] == taxiCol && abs(carRow[i] - taxiRow) == 1;
         }
-        if (beside && carDir[i] == dir) {
+        if (beside && carDir[i] == dir && i != lastOvertaken) {
             score += 1;
+            lastOvertaken = i;
+        }
+
         }
     }
 }
@@ -703,7 +707,7 @@ void NonPrintableKeys(int key, int x, int y) {
         if (taxiColor == 1) {
             taxiWait = 1;    // yellow is fast
         } else {
-            taxiWait = 4;    // red is slow
+            taxiWait = 3;    // red is slow
         }
     }
     glutPostRedisplay();
