@@ -246,28 +246,17 @@ void CreateBoard() {
         }
     }
 
-    // Buildings (each loop makes a line of buildings)
-    for (int col = 2; col <= 6; col++) {
-        MakeBuilding(2, col);
-    }
-    for (int col = 10; col <= 17; col++) {
-        MakeBuilding(2, col);
-    }
-    for (int row = 6; row <= 9; row++) {
-        MakeBuilding(row, 4);
-    }
-    for (int row = 6; row <= 9; row++) {
-        MakeBuilding(row, 12);
-    }
-    for (int col = 2; col <= 8; col++) {
-        MakeBuilding(13, col);
-    }
-    for (int col = 12; col <= 17; col++) {
-        MakeBuilding(13, col);
-    }
-    for (int row = 15; row <= 18; row++) {
-        MakeBuilding(row, 10);
-    }
+// Random buildings, only in rows 1, 3, 5 ... 19
+    for (int row = 1; row < 20; row += 2) {
+        int made = 0;
+        while (made < 14) {
+            int col = GetRandInRange(1, 19);   // gives 1 to 18
+            if (board[row][col] == 0) {
+                MakeBuilding(row, col);
+                made++;
+            }
+        }
+    }   
 }
 
 // Gives the memory back
@@ -287,8 +276,8 @@ void PlaceObstacles() {
     while (placed < 10) {
         int row = GetRandInRange(0, 20);
         int col = GetRandInRange(0, 20);
-        // only on a road, and not near the taxi's starting corner
-        if (board[row][col] == 0 && row + col > 2) {
+            // only in the gaps of building rows, so no path gets blocked
+            if (board[row][col] == 0 && row % 2 == 1 && col > 0 && col < 19) {
             if (placed < 5) {
                 board[row][col] = 2;   // tree
             } else {
