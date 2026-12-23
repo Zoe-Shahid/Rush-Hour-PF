@@ -75,6 +75,8 @@ string topNames[5];
 int topScores[5];
 int startTime = 0;
 int timeLeft = 180;   // 3 minutes
+bool autoMode = false;   // is the taxi driving itself?
+int steps[20][20];       // how many moves each box is from the target
 string playerName = "";   // screen 4 = typing the name
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
@@ -530,6 +532,9 @@ void DrawScore() {
     DrawString(830, 780, "Score = " + Num2Str(score), colors[WHITE]);
     DrawString(830, 740, "Name: " + playerName, colors[WHITE]);
     DrawString(830, 700, "Time: " + Num2Str(timeLeft), colors[WHITE]);
+    if (autoMode) {
+        DrawString(830, 660, "AUTO ON", colors[GREEN]);
+    }
 }
 // Screen where the player types a name
 void DrawNameScreen() {
@@ -629,6 +634,48 @@ void GameDisplay() {
 //  key  -> which key was pressed (e.g. GLUT_KEY_LEFT)
 //  x, y -> mouse position when the key was pressed (pixels)
 // ============================================================
+// Writes a number in a box, only if it is empty road with no number yet
+void SetStep(int row, int col, int value) {
+    if (row < 0 || row > 19 || col < 0 || col > 19) {
+        return;
+    }
+    if (board[row][col] == 0 && !IsPassengerAt(row, col) && !IsCarAt(row, col)
+        && steps[row][col] == 400) {
+        steps[row][col] = value;
+    }
+}
+
+// Numbers every box by how far it is from the target
+void FillSteps() {
+    for (int row = 0; row < 20; row++) {
+        for (int col = 0; col < 20; col++) {
+            steps[row][col] = 400;          // 400 = no number yet
+        }
+    }
+
+    // The target gets 0
+    if (hasPassenger) {
+        steps[destRow][destCol] = 0;        // go to the green box
+    } else {
+        for (int i = 0; i < passCount; i++) {
+            steps[passRow[i]][passCol[i]] = 0;   // go to any passenger
+        }
+    }
+
+    // Boxes next to 0 get 1, boxes next to 1 get 2, and so on
+    for (int n = 0; n < 399; n++) {
+        for (int row = 0; row < 20; row++) {
+            for (int col = 0; col < 20; col++) {
+                if (steps[row][col] == n) {
+                    SetStep(row - 1, col, n + 1);
+                    SetStep(row + 1, col, n + 1);
+                    SetStep(row, col - 1, n + 1);
+                    SetStep(row, col + 1, n + 1);
+                }
+            }
+        }
+    }
+}
 // Moves the taxi to a new box, and takes points if it hits something
 void MoveTaxi(int newRow, int newCol) {
     // Don't leave the board
@@ -679,6 +726,31 @@ void MoveTaxi(int newRow, int newCol) {
     taxiRow = newRow;
     taxiCol = newCol;
     justHit = false;
+}
+
+// The taxi makes one move by itself
+void AutoMove() {
+    // Same as pressing Space: drop off or pick up, if it can
+        if (hasPassenger) {
+        DropOff();
+    }
+    if (hasPassenger == false) {
+        PickUp();
+    }
+
+    FillSteps();
+    int here = steps[taxiRow][taxiCol];
+
+    // Move to a neighbour box that has a smaller number
+    if (taxiRow > 0 && steps[taxiRow - 1][taxiCol] < here && !IsCarAt(taxiRow - 1, taxiCol)) {
+        MoveTaxi(taxiRow - 1, taxiCol);
+    } else if (taxiRow < 19 && steps[taxiRow + 1][taxiCol] < here && !IsCarAt(taxiRow + 1, taxiCol)) {
+        MoveTaxi(taxiRow + 1, taxiCol);
+    } else if (taxiCol > 0 && steps[taxiRow][taxiCol - 1] < here && !IsCarAt(taxiRow, taxiCol - 1)) {
+        MoveTaxi(taxiRow, taxiCol - 1);
+    } else if (taxiCol < 19 && steps[taxiRow][taxiCol + 1] < here && !IsCarAt(taxiRow, taxiCol + 1)) {
+        MoveTaxi(taxiRow, taxiCol + 1);
+    }
 }
 
 void NonPrintableKeys(int key, int x, int y) {
@@ -762,7 +834,12 @@ void PrintableKeys(unsigned char key, int x, int y) {
         taxiColor = GetRandInRange(1, 3);   // random: 1 or 2 (the max, 3, is never picked)
         gameState = 4;
     }
-        // Spacebar: drop off if carrying someone, otherwise pick up
+    // A turns AUTO mode on and off
+    if (gameState == 2 && (key == 'a' || key == 'A')) {
+        autoMode = !autoMode;    // ! flips true and false
+    }
+    
+    // Spacebar: drop off if carrying someone, otherwise pick up
     if (gameState == 2 && key == ' ') {
         if (hasPassenger) {
             DropOff();
@@ -790,14 +867,14 @@ void PrintableKeys(unsigned char key, int x, int y) {
 //  it schedules the next Timer call.
 // ============================================================
 void Timer(int unused) {
-    if (gameState == 2) {                        // NEW block starts
+    if (gameState == 2) {
         timeLeft = 180 - (time(0) - startTime);
         if (timeLeft <= 0) {
             timeLeft = 0;
             SaveScore();
             gameState = 5;
         }
-    }                                            // NEW block ends
+    }
 
     if (gameState == 2) {
         if (taxiWait > 0) {
@@ -808,6 +885,14 @@ void Timer(int unused) {
             MoveCars();
             carTick = 0;
         }
+        if (autoMode && taxiWait == 0) {      // NEW: taxi drives itself
+            AutoMove();
+            if (taxiColor == 1) {
+                taxiWait = 1;
+            } else {
+                taxiWait = 3;
+            }
+        }                                     // NEW ends
     }
     glutTimerFunc(100, Timer, 0);
     glutPostRedisplay();
