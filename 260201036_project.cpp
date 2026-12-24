@@ -31,11 +31,6 @@ using namespace std;
 //  Think of them as the "memory" of your game.
 // ============================================================
 
-// Position of the player's car (x = horizontal, y = vertical).
-// (0, 0) is the bottom-left corner of the window.
-int carX = 400;
-int carY = 400;
-
 // The player's score (increases as the game progresses).
 int score = 0;
 // Which screen are we on?
@@ -81,12 +76,6 @@ string playerName = "";   // screen 4 = typing the name
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
 
-// Controls which direction the demo car is moving.
-// true  -> moving left
-// false -> moving right
-bool movingLeft = true;
-
-
 // ============================================================
 //  SetCanvasSize
 //
@@ -103,45 +92,6 @@ void SetCanvasSize(int width, int height) {
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 }
-
-
-// ============================================================
-//  drawCar
-//
-//  Draws the player's car as a white square at (carX, carY).
-//  To change the car's appearance, modify what's inside here.
-// ============================================================
-void drawCar() {
-    if (taxiColor == 1) {
-        DrawSquare(carX, carY, 20, myYellow);
-    } else {
-        DrawSquare(carX, carY, 20, colors[RED]);
-    }
-}
-
-
-// ============================================================
-//  moveDemoCar
-//
-//  Automatically bounces the car left and right across the
-//  screen to demonstrate the Timer function.
-//  This is just an example – you can replace it with your
-//  own movement logic.
-// ============================================================
-void moveDemoCar() {
-    if (movingLeft) {
-        carX -= 10;             // move left by 10 pixels
-        if (carX < 100) {
-            movingLeft = false; // reverse direction at the left edge
-        }
-    } else {
-        carX += 10;             // move right by 10 pixels
-        if (carX > 900) {
-            movingLeft = true;  // reverse direction at the right edge
-        }
-    }
-}
-
 
 // ============================================================
 //  GameDisplay
@@ -585,41 +535,6 @@ void GameDisplay() {
         glutSwapBuffers();
         return;
     }
-    // --- Draw game objects ---
-
-    // A red square near the bottom center (x=400, y=20, size=40)
-    DrawSquare(400, 20, 40, colors[RED]);
-
-    // A green square in the middle area
-    DrawSquare(250, 250, 20, colors[GREEN]);
-
-    // Display the player's score in the top-left area
-    DrawString(50, 800, "Score = " + Num2Str(score), colors[MISTY_ROSE]);
-
-    // A triangle: three corner points, then a color
-    DrawTriangle(300, 450,   // vertex 1 (x1, y1)
-                 340, 450,   // vertex 2 (x2, y2)
-                 320, 490,   // vertex 3 (x3, y3)
-                 colors[MISTY_ROSE]);
-
-    // A vertical line from (550, 50) to (550, 480) with thickness 10
-    DrawLine(550, 50, 550, 480, 10, colors[MISTY_ROSE]);
-
-    // Three red circles in a row (like traffic lights or lives)
-    DrawCircle(50, 670, 10, colors[RED]);
-    DrawCircle(70, 670, 10, colors[RED]);
-    DrawCircle(90, 670, 10, colors[RED]);
-
-    // Some rounded rectangles – (x, y, width, height, color, corner_radius)
-    DrawRoundRect(500, 200,  50, 100, colors[DARK_SEA_GREEN],   70);
-    DrawRoundRect(100, 200, 100,  50, colors[DARK_OLIVE_GREEN],  20);
-    DrawRoundRect(100, 100,  50, 100, colors[DARK_OLIVE_GREEN],  30);
-    DrawRoundRect(200, 100, 100,  50, colors[LIME_GREEN],        40);
-    DrawRoundRect(350, 100, 100,  50, colors[LIME_GREEN],        20);
-
-    // Draw the player's car
-    drawCar();
-
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
 }
@@ -793,10 +708,6 @@ void PrintableKeys(unsigned char key, int x, int y) {
        exit(0);
     }
 
-    // Press 'b' or 'B' to place a bomb (placeholder – add your logic here)
-    if (key == 'b' || key == 'B') {
-        cout << "Bomb placed at (" << carX << ", " << carY << ")" << endl;
-    }
     // Typing the name
     if (gameState == 4) {
         if (key == 13 && playerName.length() > 0) {          // 13 = Enter
