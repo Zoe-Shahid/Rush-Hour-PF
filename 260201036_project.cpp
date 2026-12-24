@@ -11,8 +11,8 @@
 //    2. make
 //    3. ./game
 //
-//  This is the main file you will edit to build your game.
-//  Read the comments carefully – every section is explained.
+//  Rush Hour: drive a taxi, pick up passengers and drop them off
+//  in 3 minutes. Score 100 or more to win.
 // ============================================================
 
 #include "util.h"   // drawing helpers (DrawCircle, DrawSquare, etc.)
@@ -33,13 +33,13 @@ using namespace std;
 // The player's score (increases as the game progresses).
 int score = 0;
 // Which screen are we on?
-// 0 = main menu, 1 = leaderboard screen, 2 = game screen, 3 = taxi color screen
+// 0 = main menu, 1 = leaderboard screen, 2 = game screen, 3 = taxi color screen , 4 = name screen, 5 = end screen
 int gameState = 0;
 
 // Which taxi did the player get? 1 = yellow, 2 = red, 0 = not chosen yet
 int taxiColor = 0;
 // The board is 400 boxes (20 rows x 20 columns) made with "new"
-// 0 = road, 1 = building
+// 0 = road, 1 = building, 2 = tree, 3 = box
 int **board = NULL;
 
 // Where the taxi is. Row 0 = top, column 0 = left
@@ -71,7 +71,7 @@ int startTime = 0;
 int timeLeft = 180;     // 3 minutes
 bool autoMode = false;  // is the taxi driving itself?
 int steps[20][20];      // how many moves each box is from the target
-string playerName = ""; // screen 4 = typing the name
+string playerName = ""; // the player's name
 // Our own yellow (red, green, blue). His YELLOW is really yellow-green
 float myYellow[3] = {1.0, 0.85, 0.0};
 
@@ -161,7 +161,7 @@ void DrawMenu() {
     DrawString(400, 400, "Press Esc to Quit", colors[RED]);
 }
 
-// Draws the leaderboard screen (empty for now)
+// Draws the leaderboard screen (top 5 scores)
 void DrawLeaderboard() {
     DrawString(400, 600, "LEADERBOARD", colors[WHITE]);
     if (topScores[0] == -1000) {
@@ -502,7 +502,7 @@ void GameDisplay() {
     if (gameState == 0) {
         DrawMenu();
         glutSwapBuffers();
-        return; // stop here, don't draw the demo stuff
+        return; // stop here, stop here
     }
     if (gameState == 1) {
         DrawLeaderboard();
@@ -519,7 +519,7 @@ void GameDisplay() {
         glutSwapBuffers();
         return;
     }
-    if (gameState == 5) { // NEW block
+    if (gameState == 5) { 
         DrawEndScreen();
         glutSwapBuffers();
         return;
@@ -712,7 +712,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
     if (gameState == 4) {
         if (key == 13 && playerName.length() > 0) { // 13 = Enter
             gameState = 2;
-            startTime = time(0);                          // NEW: the clock starts now
+            startTime = time(0);                          //  the clock starts now
         } else if (key == 8 && playerName.length() > 0) { // 8 = Backspace
             playerName.erase(playerName.length() - 1);
         } else if (isalpha(key) && playerName.length() < 10) {
@@ -727,7 +727,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
     }
     if (gameState == 0 && key == '2') {
         gameState = 1; // show leaderboard
-        LoadScores();  // NEW
+        LoadScores();  
     }
     if (gameState == 1 && (key == 'm' || key == 'M')) {
         gameState = 0; // back to menu
@@ -735,7 +735,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
     // Taxi color keys
     if (gameState == 3 && (key == 'y' || key == 'Y')) {
         taxiColor = 1; // yellow
-        gameState = 4; // start playing
+        gameState = 4; // go to name screen
     }
     if (gameState == 3 && (key == 'r' || key == 'R')) {
         taxiColor = 2; // red
@@ -795,14 +795,14 @@ void Timer(int unused) {
             MoveCars();
             carTick = 0;
         }
-        if (autoMode && taxiWait == 0) { // NEW: taxi drives itself
+        if (autoMode && taxiWait == 0) { // : taxi drives itself
             AutoMove();
             if (taxiColor == 1) {
                 taxiWait = 1;
             } else {
                 taxiWait = 3;
             }
-        } // NEW ends
+        } //  ends
     }
     glutTimerFunc(100, Timer, 0);
     glutPostRedisplay();
