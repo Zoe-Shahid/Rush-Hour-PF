@@ -92,17 +92,6 @@ void SetCanvasSize(int width, int height) {
     glLoadIdentity();
 }
 
-// ============================================================
-//  GameDisplay
-//
-//  This function is called automatically every frame to draw
-//  everything on screen.
-//
-//  ORDER MATTERS: things drawn later appear on top of things
-//  drawn earlier (like layers of paper).
-//
-//  To add new objects, call drawing functions from util.h here.
-// ============================================================
 // LoadScores: reads the top 5 from highscores.txt
 void LoadScores() {
     for (int i = 0; i < 5; i++) {
@@ -118,6 +107,7 @@ void LoadScores() {
     }
     file.close();
 }
+
 // SaveScore: puts our score in the top 5 (if good enough) and rewrites the file
 void SaveScore() {
     LoadScores();
@@ -142,6 +132,7 @@ void SaveScore() {
     }
     file.close();
 }
+
 // DrawEndScreen: final score and win or lose
 void DrawEndScreen() {
     DrawString(400, 600, "TIME UP", colors[WHITE]);
@@ -281,6 +272,7 @@ bool IsPassengerAt(int row, int col) {
     }
     return false;
 }
+
 // IsCarAt: is there a car in this box?
 bool IsCarAt(int row, int col) {
     for (int i = 0; i < carCount; i++) {
@@ -337,6 +329,7 @@ void AddCar() {
     carDir = biggerDir;
     carCount++;
 }
+
 // DeleteCars: gives the car memory back
 void DeleteCars() {
     delete[] carRow;
@@ -344,6 +337,7 @@ void DeleteCars() {
     delete[] carDir;
 }
 
+// MoveCars: moves each car one box, turning if blocked
 void MoveCars() {
     for (int i = 0; i < carCount; i++) {
         if (GetRandInRange(0, 5) == 0) { // sometimes turn
@@ -386,6 +380,7 @@ void CheckOvertake(int dir) {
     }
 }
 
+// DrawCars: draws the cars as purple squares
 void DrawCars() {
     for (int i = 0; i < carCount; i++) {
         int x = carCol[i] * 40;
@@ -406,6 +401,7 @@ void PlacePassenger(int i) {
     passCol[i] = col;
 }
 
+// CreatePassengers: makes the passenger arrays with "new" and places them
 void CreatePassengers() {
     passRow = new int[passCount];
     passCol = new int[passCount];
@@ -418,11 +414,13 @@ void CreatePassengers() {
     }
 }
 
+// DeletePassengers: gives the passenger memory back
 void DeletePassengers() {
     delete[] passRow;
     delete[] passCol;
 }
 
+// DrawPassengers: draws the passengers as blue circles
 void DrawPassengers() {
     for (int i = 0; i < passCount; i++) {
         int x = passCol[i] * 40 + 20; // middle of the box
@@ -443,6 +441,7 @@ void MakeDestination(int pickRow, int pickCol) {
     } while (board[destRow][destCol] != 0 || IsPassengerAt(destRow, destCol) || (destRow == pickRow && destCol == pickCol) || (destRow == taxiRow && destCol == taxiCol));
 }
 
+// PickUp: picks up a passenger next to the taxi
 void PickUp() {
     for (int i = 0; i < passCount; i++) {
         if (IsNextToTaxi(passRow[i], passCol[i])) {
@@ -456,6 +455,7 @@ void PickUp() {
     }
 }
 
+// DropOff: +10 at the destination, and every 2 drops the game gets harder
 void DropOff() {
     if (taxiRow == destRow && taxiCol == destCol) {
         score += 10;
@@ -472,12 +472,14 @@ void DropOff() {
     }
 }
 
+// DrawDestination: the green box
 void DrawDestination() {
     if (hasPassenger) {
         DrawSquare(destCol * 40, (19 - destRow) * 40 + 20, 40, colors[GREEN]);
     }
 }
 
+// DrawScore: score, name and time on the right side
 void DrawScore() {
     DrawString(830, 780, "Score = " + Num2Str(score), colors[WHITE]);
     DrawString(830, 740, "Name: " + playerName, colors[WHITE]);
@@ -492,6 +494,7 @@ void DrawNameScreen() {
     DrawString(400, 500, playerName + "_", colors[GREEN]);
     DrawString(400, 400, "Press Enter to start", colors[WHITE]);
 }
+// GameDisplay: draws the current screen
 void GameDisplay() {
 
     // --- Set background color (Red, Green, Blue, Alpha) ---
@@ -539,15 +542,6 @@ void GameDisplay() {
     glutSwapBuffers();
 }
 
-// ============================================================
-//  NonPrintableKeys
-//
-//  Called automatically when an arrow key (or similar
-//  non-letter key) is pressed.
-//
-//  key  -> which key was pressed (e.g. GLUT_KEY_LEFT)
-//  x, y -> mouse position when the key was pressed (pixels)
-// ============================================================
 // Writes a number in a box, only if it is empty road with no number yet
 void SetStep(int row, int col, int value) {
     if (row < 0 || row > 19 || col < 0 || col > 19) {
@@ -669,6 +663,7 @@ void AutoMove() {
     }
 }
 
+// NonPrintableKeys: arrow keys move the taxi
 void NonPrintableKeys(int key, int x, int y) {
     // Arrows work on the game screen, when the taxi is ready
     if (gameState == 2 && taxiWait == 0) {
@@ -892,13 +887,13 @@ int main(int argc, char *argv[]) {
     glutMotionFunc(MousePressedAndMoved); // mouse movement (button held down)
     glutTimerFunc(100, Timer, 0);         // start the timer (fires every 100 ms)
 
-    // Hand control to the library – it will call our functions as needed.
-    // This line never returns.
     CreateBoard();
     PlaceObstacles();
     CreatePassengers();
     for (int i = 0; i < 3; i++)
         AddCar();
+    // Hand control to the library. It calls our functions as needed.
+    // This line never returns.
     glutMainLoop();
 
     return 0;
