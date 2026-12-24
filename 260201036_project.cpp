@@ -103,6 +103,7 @@ void SetCanvasSize(int width, int height) {
 //
 //  To add new objects, call drawing functions from util.h here.
 // ============================================================
+// LoadScores: reads the top 5 from highscores.txt
 void LoadScores() {
     for (int i = 0; i < 5; i++) {
         topNames[i] = "-";
@@ -117,7 +118,7 @@ void LoadScores() {
     }
     file.close();
 }
-
+// SaveScore: puts our score in the top 5 (if good enough) and rewrites the file
 void SaveScore() {
     LoadScores();
     if (score > topScores[4]) { // better than the lowest
@@ -141,7 +142,7 @@ void SaveScore() {
     }
     file.close();
 }
-
+// DrawEndScreen: final score and win or lose
 void DrawEndScreen() {
     DrawString(400, 600, "TIME UP", colors[WHITE]);
     DrawString(400, 500, "Final Score: " + Num2Str(score), colors[WHITE]);
@@ -280,7 +281,7 @@ bool IsPassengerAt(int row, int col) {
     }
     return false;
 }
-
+// IsCarAt: is there a car in this box?
 bool IsCarAt(int row, int col) {
     for (int i = 0; i < carCount; i++) {
         if (carRow[i] == row && carCol[i] == col) {
@@ -336,7 +337,7 @@ void AddCar() {
     carDir = biggerDir;
     carCount++;
 }
-
+// DeleteCars: gives the car memory back
 void DeleteCars() {
     delete[] carRow;
     delete[] carCol;
