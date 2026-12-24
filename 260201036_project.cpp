@@ -248,19 +248,35 @@ void DrawBoard() {
             }
             if (board[row][col] == 3) { // box
                 DrawSquare(x + 8, y + 8, 24, myBrown);
+                DrawLine(x + 8, y + 20, x + 32, y + 20, 3, colors[BLACK]); // tape on the box
             }
         }
     }
+    // thin grid lines, like the sample board
+    for (int i = 0; i <= 20; i++) {
+        DrawLine(i * 40, 20, i * 40, 820, 1, colors[GRAY]);      // up and down
+        DrawLine(0, 20 + i * 40, 800, 20 + i * 40, 1, colors[GRAY]); // across
+    }
 }
 
-// Draws the taxi
+// DrawVehicle: a car made of a body, a roof, a window and two wheels
+void DrawVehicle(int x, int y, float *color) {
+    DrawSquare(x + 4, y + 12, 16, color);              // back half of the body
+    DrawSquare(x + 20, y + 12, 16, color);             // front half of the body
+    DrawSquare(x + 12, y + 26, 12, color);             // roof
+    DrawSquare(x + 15, y + 27, 7, colors[LIGHT_BLUE]); // window
+    DrawCircle(x + 11, y + 11, 5, colors[BLACK]);      // back wheel
+    DrawCircle(x + 29, y + 11, 5, colors[BLACK]);      // front wheel
+}
+
+// DrawTaxi: the player's car, in yellow or red
 void DrawTaxi() {
-    int x = taxiCol * 40 + 5;
-    int y = (19 - taxiRow) * 40 + 25;
+    int x = taxiCol * 40;
+    int y = (19 - taxiRow) * 40 + 20;
     if (taxiColor == 1) {
-        DrawSquare(x, y, 30, myYellow);
+        DrawVehicle(x, y, myYellow);
     } else {
-        DrawSquare(x, y, 30, colors[RED]);
+        DrawVehicle(x, y, colors[RED]);
     }
 }
 // Is there already a passenger in this box?
@@ -380,12 +396,12 @@ void CheckOvertake(int dir) {
     }
 }
 
-// DrawCars: draws the cars as purple squares
+// DrawCars: draws all the other cars in purple
 void DrawCars() {
     for (int i = 0; i < carCount; i++) {
         int x = carCol[i] * 40;
         int y = (19 - carRow[i]) * 40 + 20;
-        DrawSquare(x + 7, y + 7, 26, myPurple);
+        DrawVehicle(x, y, myPurple);
     }
 }
 
@@ -420,12 +436,16 @@ void DeletePassengers() {
     delete[] passCol;
 }
 
-// DrawPassengers: draws the passengers as blue circles
+// DrawPassengers: draws each passenger as a stick figure
 void DrawPassengers() {
     for (int i = 0; i < passCount; i++) {
         int x = passCol[i] * 40 + 20; // middle of the box
-        int y = (19 - passRow[i]) * 40 + 40;
-        DrawCircle(x, y, 12, colors[BLUE]);
+        int y = (19 - passRow[i]) * 40 + 20;
+        DrawCircle(x, y + 31, 6, colors[BLUE]);                 // head
+        DrawLine(x, y + 26, x, y + 14, 3, colors[BLUE]);        // body
+        DrawLine(x - 9, y + 21, x + 9, y + 21, 3, colors[BLUE]); // arms
+        DrawLine(x, y + 14, x - 7, y + 4, 3, colors[BLUE]);     // left leg
+        DrawLine(x, y + 14, x + 7, y + 4, 3, colors[BLUE]);     // right leg
     }
 }
 // Is this box directly up, down, left or right of the taxi?
